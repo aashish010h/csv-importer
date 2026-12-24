@@ -18,7 +18,7 @@ class ImportController extends Controller
             'imports' => Import::where('user_id', $request->user()->id)
                 ->latest()
                 ->limit(10)
-                ->get(['id', 'original_name', 'status', 'failed_rows', 'error_message', 'row_errors']),
+                ->get(['id', 'original_name', 'status', 'total_rows', 'processed_rows', 'failed_rows', 'error_message', 'row_errors']),
         ]);
     }
 

@@ -1,10 +1,13 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePoll } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useEffect } from 'react';
 
 type ImportRow = {
     id: number;
     original_name: string;
     status: string;
+    total_rows: number;
+    processed_rows: number;
     failed_rows: number;
     error_message: string | null;
     row_errors: { row: number; message: string }[] | null;
@@ -14,6 +17,23 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
     const { setData, post, progress, processing, errors } = useForm<{
         file: File | null;
     }>({ file: null });
+
+    const running = imports.some((item) => ['pending', 'processing'].includes(item.status));
+
+    // Ask only for the imports list, once a second, and only while something is running
+    const { start, stop } = usePoll(1000, { only: ['imports'] }, { autoStart: false });
+
+    useEffect(() => {
+        if (running) {
+            start();
+        }
+
+        return stop;
+    }, [running]);
+
+    function percent(item: ImportRow) {
+        return item.total_rows > 0 ? Math.floor((item.processed_rows / item.total_rows) * 100) : 0;
+    }
 
     function submit(e: FormEvent) {
         e.preventDefault();
@@ -49,11 +69,7 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
                     </div>
                 )}
 
-                <button
-                    type="submit"
-                    disabled={processing}
-                    className="rounded border px-4 py-2 disabled:opacity-50"
-                >
+                <button type="submit" disabled={processing} className="rounded border px-4 py-2 disabled:opacity-50">
                     Upload
                 </button>
             </form>
@@ -65,6 +81,15 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
                             <span>{item.original_name}</span>
                             <span>{item.status}</span>
                         </div>
+
+                        {item.status === 'processing' && (
+                            <div>
+                                <progress className="w-full" value={percent(item)} max={100} aria-label={`Importing ${item.original_name}`} />
+                                <p className="text-sm">
+                                    {percent(item)}% ({item.processed_rows.toLocaleString()} of {item.total_rows.toLocaleString()} rows)
+                                </p>
+                            </div>
+                        )}
 
                         {item.error_message && (
                             <p role="alert" className="text-sm text-red-600">
