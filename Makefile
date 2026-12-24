@@ -17,7 +17,7 @@ setup: ## First run after cloning the project
 	$(EXEC) composer install
 	$(EXEC) npm install
 	@grep -q '^APP_KEY=base64' .env || $(EXEC) php artisan key:generate
-	$(EXEC) php artisan migrate
+	$(EXEC) php artisan migrate --seed
 	$(DC) up -d
 
 build: ## Rebuild the PHP image
@@ -50,7 +50,7 @@ artisan: ## e.g. make artisan c="make:job ImportCsv"
 	$(EXEC) php artisan $(c)
 
 migrate: ## Run new migrations
-	$(EXEC) php artisan migrate
+	$(EXEC) php artisan migrate --seed
 
 fresh: ## DELETES all local data, then migrates and seeds
 	$(EXEC) php artisan migrate:fresh --seed

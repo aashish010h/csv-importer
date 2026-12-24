@@ -1,104 +1,61 @@
 import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import type { FormEvent } from 'react';
 
-import InputError from '@/components/input-error';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
+type Demo = { email: string; password: string } | null;
 
-interface LoginForm {
-    email: string;
-    password: string;
-    remember: boolean;
-}
+const input = 'mt-1 w-full rounded border border-gray-300 px-3 py-2';
 
-interface LoginProps {
-    status?: string;
-    canResetPassword: boolean;
-}
-
-export default function Login({ status, canResetPassword }: LoginProps) {
-    const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
+export default function Login({ demo }: { demo: Demo }) {
+    const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
         remember: false,
     });
 
-    const submit: FormEventHandler = (e) => {
+    function submit(e: FormEvent) {
         e.preventDefault();
-        post(route('login'), {
-            onFinish: () => reset('password'),
-        });
-    };
+        post('/login', { onFinish: () => reset('password') });
+    }
 
     return (
-        <AuthLayout title="Log in to your account" description="Enter your email and password below to log in">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50 p-4 text-gray-900">
             <Head title="Log in" />
 
-            <form className="flex flex-col gap-6" onSubmit={submit}>
-                <div className="grid gap-6">
-                    <div className="grid gap-2">
-                        <Label htmlFor="email">Email address</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            required
-                            autoFocus
-                            tabIndex={1}
-                            autoComplete="email"
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                            placeholder="email@example.com"
-                        />
-                        <InputError message={errors.email} />
-                    </div>
+            <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-lg border border-gray-200 bg-white p-6">
+                <h1 className="text-xl font-semibold">CSV Importer</h1>
 
-                    <div className="grid gap-2">
-                        <div className="flex items-center">
-                            <Label htmlFor="password">Password</Label>
-                            {canResetPassword && (
-                                <TextLink href={route('password.request')} className="ml-auto text-sm" tabIndex={5}>
-                                    Forgot password?
-                                </TextLink>
-                            )}
-                        </div>
-                        <Input
-                            id="password"
-                            type="password"
-                            required
-                            tabIndex={2}
-                            autoComplete="current-password"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                            placeholder="Password"
-                        />
-                        <InputError message={errors.password} />
-                    </div>
+                <label className="block text-sm">
+                    Email
+                    <input type="email" required autoComplete="username" className={input} value={data.email} onChange={(e) => setData('email', e.target.value)} />
+                </label>
 
-                    <div className="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" tabIndex={3} />
-                        <Label htmlFor="remember">Remember me</Label>
-                    </div>
+                <label className="block text-sm">
+                    Password
+                    <input type="password" required autoComplete="current-password" className={input} value={data.password} onChange={(e) => setData('password', e.target.value)} />
+                </label>
 
-                    <Button type="submit" className="mt-4 w-full" tabIndex={4} disabled={processing}>
-                        {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Log in
-                    </Button>
-                </div>
+                {errors.email && (
+                    <p role="alert" className="text-sm text-red-600">
+                        {errors.email}
+                    </p>
+                )}
 
-                <div className="text-muted-foreground text-center text-sm">
-                    Don't have an account?{' '}
-                    <TextLink href={route('register')} tabIndex={5}>
-                        Sign up
-                    </TextLink>
-                </div>
+                <button type="submit" disabled={processing} className="w-full rounded bg-gray-900 py-2 text-white disabled:opacity-50">
+                    Log in
+                </button>
             </form>
 
-            {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
-        </AuthLayout>
+            {demo && (
+                <div className="w-full max-w-sm rounded-lg border border-dashed border-gray-300 p-4 text-sm">
+                    <p className="font-medium">Demo account</p>
+                    <p>Email: {demo.email}</p>
+                    <p>Password: {demo.password}</p>
+                    <button type="button" className="mt-2 underline" onClick={() => setData({ ...demo, remember: false })}>
+                        Fill in these details
+                    </button>
+                    <p className="mt-2 text-gray-600">Shared account: please do not upload real data.</p>
+                </div>
+            )}
+        </main>
     );
 }
