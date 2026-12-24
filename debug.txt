@@ -1,0 +1,30 @@
+]633;E;grep --color=auto -n "dispatch" app/Http/Controllers/ImportController.php;1d528a8f-c50a-4908-82a0-f6aed318f19b]633;C36:        ImportCustomers::dispatch($import);
+30:QUEUE_CONNECTION=redis
+31:REDIS_CLIENT=phpredis
+32:REDIS_HOST=redis
+33:REDIS_PORT=6379
+34:REDIS_QUEUE_RETRY_AFTER=150
+44:QUEUE_CONNECTION=database
+51:REDIS_CLIENT=phpredis
+52:REDIS_HOST=redis
+53:REDIS_PASSWORD=null
+54:REDIS_PORT=6379
+NAME                   IMAGE                  COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+csv-importer-app-1     csv-importer-php:dev   "docker-php-entrypoi…"   app       28 seconds ago   Up 20 seconds             9000/tcp
+csv-importer-db-1      postgres:18-alpine     "docker-entrypoint.s…"   db        28 seconds ago   Up 26 seconds (healthy)   127.0.0.1:5432->5432/tcp
+csv-importer-queue-1   csv-importer-php:dev   "docker-php-entrypoi…"   queue     28 seconds ago   Up 20 seconds             9000/tcp
+csv-importer-redis-1   redis:8-alpine         "docker-entrypoint.s…"   redis     28 seconds ago   Up 26 seconds (healthy)   6379/tcp
+csv-importer-vite-1    csv-importer-php:dev   "docker-php-entrypoi…"   vite      28 seconds ago   Up 20 seconds             127.0.0.1:5173->5173/tcp
+csv-importer-web-1     nginx:1.30-alpine      "/docker-entrypoint.…"   web       28 seconds ago   Up 20 seconds             127.0.0.1:8080->80/tcp
+
+  Queue name ................................................... Size / Status  
+  [redis] default ..................................................... [0] OK  
+  Pending jobs ............................................................. 0  
+  Delayed jobs ............................................................. 0  
+  Reserved jobs ............................................................ 0  
+  Oldest pending job ..................................................... N/A  
+
+
+
+   INFO  No failed jobs found.  
+
