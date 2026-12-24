@@ -1,7 +1,14 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-type ImportRow = { id: number; original_name: string; status: string };
+type ImportRow = {
+    id: number;
+    original_name: string;
+    status: string;
+    failed_rows: number;
+    error_message: string | null;
+    row_errors: { row: number; message: string }[] | null;
+};
 
 export default function Imports({ imports }: { imports: ImportRow[] }) {
     const { setData, post, progress, processing, errors } = useForm<{
@@ -24,6 +31,7 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
                 <input
                     id="file"
                     type="file"
+                    className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded file:border file:px-4 file:py-2"
                     accept=".csv,text/csv"
                     onChange={(e) => setData('file', e.target.files?.[0] ?? null)}
                 />
@@ -52,9 +60,30 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
 
             <ul className="divide-y">
                 {imports.map((item) => (
-                    <li key={item.id} className="flex justify-between py-2">
-                        <span>{item.original_name}</span>
-                        <span>{item.status}</span>
+                    <li key={item.id} className="space-y-1 py-2">
+                        <div className="flex justify-between">
+                            <span>{item.original_name}</span>
+                            <span>{item.status}</span>
+                        </div>
+
+                        {item.error_message && (
+                            <p role="alert" className="text-sm text-red-600">
+                                {item.error_message}
+                            </p>
+                        )}
+
+                        {item.failed_rows > 0 && (
+                            <details className="text-sm">
+                                <summary>{item.failed_rows} row(s) skipped</summary>
+                                <ul>
+                                    {item.row_errors?.map((error) => (
+                                        <li key={error.row}>
+                                            Row {error.row}: {error.message}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </details>
+                        )}
                     </li>
                 ))}
             </ul>

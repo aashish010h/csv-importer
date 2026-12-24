@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreImportRequest;
+use App\Jobs\ImportCustomers;
 use App\Models\Import;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class ImportController extends Controller
             'imports' => Import::where('user_id', $request->user()->id)
                 ->latest()
                 ->limit(10)
-                ->get(['id', 'original_name', 'status']),
+                ->get(['id', 'original_name', 'status', 'failed_rows', 'error_message', 'row_errors']),
         ]);
     }
 
@@ -25,12 +26,14 @@ class ImportController extends Controller
     {
         $file = $request->file('file');
 
-        Import::create([
+        $import = Import::create([
             'user_id' => $request->user()->id,
             'original_name' => $file->getClientOriginalName(),
             'path' => $file->store('imports'),
             'status' => 'pending',
         ]);
+
+        ImportCustomers::dispatch($import);
 
         return to_route('imports.index');
     }
