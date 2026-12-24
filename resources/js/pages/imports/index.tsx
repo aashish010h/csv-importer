@@ -1,6 +1,6 @@
-import { Head, useForm, usePoll } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import { useEffect } from 'react';
+import type { FormEvent } from 'react';
 
 type ImportRow = {
     id: number;
@@ -41,8 +41,15 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
     }
 
     return (
-        <div className="max-w-xl space-y-6 p-6">
+        <main className="mx-auto max-w-xl space-y-6 p-6 text-gray-900">
             <Head title="Imports" />
+
+            <header className="flex items-center justify-between">
+                <h1 className="text-xl font-semibold">CSV Importer</h1>
+                <button type="button" className="text-sm underline" onClick={() => router.post('/logout')}>
+                    Log out
+                </button>
+            </header>
 
             <form onSubmit={submit} className="space-y-3">
                 <label htmlFor="file" className="block font-medium">
@@ -69,7 +76,11 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
                     </div>
                 )}
 
-                <button type="submit" disabled={processing} className="rounded border px-4 py-2 disabled:opacity-50">
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="rounded border px-4 py-2 disabled:opacity-50"
+                >
                     Upload
                 </button>
             </form>
@@ -84,9 +95,15 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
 
                         {item.status === 'processing' && (
                             <div>
-                                <progress className="w-full" value={percent(item)} max={100} aria-label={`Importing ${item.original_name}`} />
+                                <progress
+                                    className="w-full"
+                                    value={percent(item)}
+                                    max={100}
+                                    aria-label={`Importing ${item.original_name}`}
+                                />
                                 <p className="text-sm">
-                                    {percent(item)}% ({item.processed_rows.toLocaleString()} of {item.total_rows.toLocaleString()} rows)
+                                    {percent(item)}% ({item.processed_rows.toLocaleString()} of{' '}
+                                    {item.total_rows.toLocaleString()} rows)
                                 </p>
                             </div>
                         )}
@@ -112,6 +129,6 @@ export default function Imports({ imports }: { imports: ImportRow[] }) {
                     </li>
                 ))}
             </ul>
-        </div>
+        </main>
     );
 }
