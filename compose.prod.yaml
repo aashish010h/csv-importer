@@ -1,0 +1,72 @@
+# Separate name, so it never touches your development containers or data
+name: csv-importer-prod
+
+x-app: &app
+  image: csv-importer-app:prod
+  env_file: .env.production
+  restart: unless-stopped
+  volumes:
+    # Shared, so the worker can read the files the web request saved
+    - uploads:/var/www/html/storage/app
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: production
+    command: sh -c "php artisan config:cache && exec php-fpm"
+
+  queue:
+    <<: *app
+    command: sh -c "php artisan config:cache && exec php artisan queue:work redis --tries=3 --timeout=120 --max-time=3600"
+
+  web:
+    image: csv-importer-web:prod
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - app
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:

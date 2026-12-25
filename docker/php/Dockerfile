@@ -27,3 +27,37 @@ RUN apk add --no-cache libstdc++ shadow \
     && usermod -o -u "$HOST_UID" www-data
 
 USER www-data
+
+# ---- PHP packages, without development tools ----
+FROM base AS vendor
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# Lock files first, so this layer is cached until packages change
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
+COPY . .
+RUN mkdir -p storage/app/private storage/logs storage/framework/cache/data \
+        storage/framework/sessions storage/framework/views bootstrap/cache \
+    && composer dump-autoload --no-dev --optimize
+
+# ---- Frontend build ----
+FROM node:24-alpine AS assets
+WORKDIR /var/www/html
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+COPY --from=vendor /var/www/html/vendor ./vendor
+RUN npm run build
+
+# ---- What runs in production: app and queue worker ----
+FROM base AS production
+COPY docker/php/production.ini /usr/local/etc/php/conf.d/zz-production.ini
+# Code stays owned by root, so the app cannot change it
+COPY --from=vendor /var/www/html ./
+COPY --from=assets /var/www/html/public/build ./public/build
+RUN chown -R www-data:www-data storage bootstrap/cache
+USER www-data
+
+# ---- Nginx with only the public files ----
+FROM nginx:1.30-alpine AS web
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=assets /var/www/html/public /var/www/html/public
